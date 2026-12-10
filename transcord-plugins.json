@@ -1,0 +1,11 @@
+{
+    "format":  1,
+    "native":  {
+                   "vencordDesktopMain.js":  "3806f8e06f2b71a631e1b242da780d3ac74a647f1ef714bf640b16b47864441a",
+                   "vencordDesktopPreload.js":  "553e1992f250066a6352dacd38aad9ac984481cf682c4c91201b2569bec0cd0b"
+               },
+    "files":  {
+                  "vencordDesktopRenderer.js":  "0df7de7d05a81d42fe0913476e976d4e24c8fe1076e8c02af057f56d96c3f243",
+                  "vencordDesktopRenderer.css":  "ec4c48c5ed84971422315078e68586b45c99b93ed34e03c0dc6d3354d0a82384"
+              }
+}
