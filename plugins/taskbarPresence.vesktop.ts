@@ -68,7 +68,7 @@ const settings = definePluginSettings({
 export default definePlugin({
     name: "TaskbarPresence",
     description: "Muestra tu estado de voz y hace parpadear el icono de Transcord al recibir mensajes en Windows.",
-    authors: [{ name: "Transcord", id: 0n }],
+    authors: [{ name: "neura-neura (GitHub)", id: 0n }],
     settings,
 
     start() {

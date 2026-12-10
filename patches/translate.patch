@@ -275,9 +275,13 @@ index a0fc8da..9091c0c 100644
  import { settings } from "./settings";
  import { setShouldShowTranslateEnabledTooltip, TranslateChatBarIcon, TranslateIcon } from "./TranslateIcon";
  import { handleTranslate, TranslationAccessory } from "./TranslationAccessory";
-@@ -68,6 +70,16 @@ export default definePlugin({
+@@ -66,8 +68,18 @@ export default definePlugin({
+     name: "Translate",
+-    description: "Translate messages with Google Translate, DeepL or Kagi.",
++    description: "Transcord fork by @neura-neura. Adds automatic incoming translation and local Ollama support to Translate.",
      tags: ["Chat", "Utility"],
-     authors: [Devs.Ven, Devs.AshtonMemer, Devs.koish1],
+-    authors: [Devs.Ven, Devs.AshtonMemer, Devs.koish1],
++    authors: [{ name: "neura-neura (GitHub)", id: 0n }, Devs.Ven, Devs.AshtonMemer, Devs.koish1],
      settings,
 +    start: startComposerFallback,
 +    stop() {
