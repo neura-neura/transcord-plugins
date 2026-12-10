@@ -266,22 +266,23 @@ diff --git a/src/plugins/translate/index.tsx b/src/plugins/translate/index.tsx
 index a0fc8da..9091c0c 100644
 --- a/src/plugins/translate/index.tsx
 +++ b/src/plugins/translate/index.tsx
-@@ -24,6 +24,8 @@ import definePlugin from "@utils/types";
+@@ -24,6 +24,9 @@ import definePlugin from "@utils/types";
  import { Message } from "@vencord/discord-types";
  import { Menu } from "@webpack/common";
 
++import { neuraAuthor } from "../../userplugins/_assets/neuraAuthor";
 +import { startComposerFallback, stopComposerFallback } from "./composerFallback";
 +import { clearIncomingTranslations, translateIncoming } from "./incoming";
  import { settings } from "./settings";
  import { setShouldShowTranslateEnabledTooltip, TranslateChatBarIcon, TranslateIcon } from "./TranslateIcon";
  import { handleTranslate, TranslationAccessory } from "./TranslationAccessory";
-@@ -66,8 +68,18 @@ export default definePlugin({
+@@ -66,8 +69,18 @@ export default definePlugin({
      name: "Translate",
 -    description: "Translate messages with Google Translate, DeepL or Kagi.",
 +    description: "Transcord fork by @neura-neura. Adds automatic incoming translation and local Ollama support to Translate.",
      tags: ["Chat", "Utility"],
 -    authors: [Devs.Ven, Devs.AshtonMemer, Devs.koish1],
-+    authors: [{ name: "neura-neura (GitHub)", id: 0n }, Devs.Ven, Devs.AshtonMemer, Devs.koish1],
++    authors: [neuraAuthor, Devs.Ven, Devs.AshtonMemer, Devs.koish1],
      settings,
 +    start: startComposerFallback,
 +    stop() {

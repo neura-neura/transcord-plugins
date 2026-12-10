@@ -6,22 +6,24 @@ $revision = "d2ca11f59747f1c4fb7c10a3fee62c2ef40186f2"
 $workspace = Join-Path $root "dist"
 $archive = Join-Path $workspace "Vencord-$revision.tar.gz"
 $runtime = Join-Path $root "vendor/vencord/runtime"
-$source = Join-Path $workspace "Vencord-$revision"
-$translatePatch = Join-Path $root "vendor/vencord/translate.patch"
+$extract = Join-Path $workspace "vencord-bundled"
 $temporaryWorkspace = $null
 if ($PluginRepository) {
     $PluginRepository = (Resolve-Path -LiteralPath $PluginRepository).Path
     $runtime = Join-Path $PluginRepository "bundle"
     $temporaryWorkspace = Join-Path $workspace ("vencord-repository-" + [guid]::NewGuid())
-    $source = Join-Path $temporaryWorkspace "Vencord-$revision"
-    $repositoryTranslate = Join-Path $PluginRepository "patches/translate.patch"
-    if (Test-Path -LiteralPath $repositoryTranslate) { $translatePatch = $repositoryTranslate }
+    $extract = $temporaryWorkspace
 }
+$source = Join-Path $extract "Vencord-$revision"
 $patches = @(
-    $translatePatch
     (Join-Path $root "vendor/vencord/audio-worklet.patch")
     (Join-Path $root "vendor/vencord/plugin-repository.patch")
+    (Join-Path $root "vendor/vencord/github-author.patch")
 )
+if ($PluginRepository) {
+    $translatePatch = Join-Path $PluginRepository "patches/translate.patch"
+    if (Test-Path -LiteralPath $translatePatch) { $patches += $translatePatch }
+}
 
 New-Item -ItemType Directory -Force $workspace, $runtime | Out-Null
 if (!(Test-Path -LiteralPath (Join-Path $source "package.json"))) {
@@ -30,11 +32,7 @@ if (!(Test-Path -LiteralPath (Join-Path $source "package.json"))) {
         if ($LASTEXITCODE -ne 0) { throw "Could not download Vencord source." }
         Move-Item -LiteralPath "$archive.download" -Destination $archive
     }
-    $extract = $workspace
-    if ($temporaryWorkspace) {
-        $extract = $temporaryWorkspace
-        New-Item -ItemType Directory -Force $extract | Out-Null
-    }
+    New-Item -ItemType Directory -Force $extract | Out-Null
     tar.exe -xf $archive -C $extract
     if ($LASTEXITCODE -ne 0) { throw "Could not extract Vencord source." }
 }
@@ -57,13 +55,9 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "Could not apply Vencord patch $patch." }
         }
     }
-    $userPlugins = Join-Path $source "src/userplugins"
-    New-Item -ItemType Directory -Force $userPlugins | Out-Null
-    $taskbarPlugin = Join-Path $root "vendor/vencord/taskbarPresence.vesktop.ts"
-    if (!$PluginRepository -or (Test-Path -LiteralPath $taskbarPlugin)) {
-        Copy-Item -LiteralPath $taskbarPlugin -Destination $userPlugins -Force
-    }
     if ($PluginRepository -and (Test-Path -LiteralPath (Join-Path $PluginRepository "plugins"))) {
+        $userPlugins = Join-Path $source "src/userplugins"
+        New-Item -ItemType Directory -Force $userPlugins | Out-Null
         Get-ChildItem -LiteralPath (Join-Path $PluginRepository "plugins") |
             Copy-Item -Destination $userPlugins -Recurse -Force
     }

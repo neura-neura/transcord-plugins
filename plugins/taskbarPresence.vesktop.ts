@@ -5,12 +5,24 @@
 
 import { definePluginSettings } from "@api/Settings";
 import definePlugin, { OptionType } from "@utils/types";
-import { MediaEngineStore, RelationshipStore, SelectedChannelStore, UserStore, VoiceStateStore } from "@webpack/common";
+import type { Message } from "@vencord/discord-types";
+import { findByCodeLazy } from "@webpack";
+import {
+    ChannelStore,
+    MediaEngineStore,
+    RelationshipStore,
+    SelectedChannelStore,
+    SnowflakeUtils,
+    UserStore,
+    VoiceStateStore
+} from "@webpack/common";
+
+import { neuraAuthor } from "./_assets/neuraAuthor";
 
 type VoiceIndicator = "idle" | "speaking" | "muted";
 type TaskbarNative = {
     setVoice(state: VoiceIndicator | null): Promise<void>;
-    flashMessage(enabled: boolean): Promise<void>;
+    flashTrayMessage?(enabled: boolean): Promise<void>;
 };
 
 function nativeTaskbar() {
@@ -21,6 +33,10 @@ let cleanup: (() => void) | undefined;
 let voiceChannel: string | undefined;
 let speaking = false;
 let lastIndicator: VoiceIndicator | null | undefined;
+const recentMessages = new Set<string>();
+const shouldNotify = findByCodeLazy<(message: Message, channelId: string) => boolean>(
+    ".SUPPRESS_NOTIFICATIONS))return!1"
+);
 
 function updateVoice() {
     const channel = SelectedChannelStore?.getVoiceChannelId() ?? undefined;
@@ -57,18 +73,18 @@ const settings = definePluginSettings({
     },
     flashOnMessage: {
         type: OptionType.BOOLEAN,
-        description: "Parpadear con mensajes nuevos hasta volver a Transcord",
+        description: "Parpadear en la bandeja junto al reloj cuando llegue una notificación de mensaje",
         default: true,
         onChange: enabled => {
-            if (cleanup && !enabled) void nativeTaskbar()?.flashMessage(false);
+            if (cleanup && !enabled) void nativeTaskbar()?.flashTrayMessage?.(false);
         }
     }
 });
 
 export default definePlugin({
     name: "TaskbarPresence",
-    description: "Muestra tu estado de voz y hace parpadear el icono de Transcord al recibir mensajes en Windows.",
-    authors: [{ name: "neura-neura (GitHub)", id: 0n }],
+    description: "Muestra tu estado de voz en Windows y avisa de mensajes nuevos en la bandeja junto al reloj.",
+    authors: [neuraAuthor],
     settings,
 
     start() {
@@ -81,12 +97,12 @@ export default definePlugin({
         cleanup = () => {
             for (const store of stores) store.removeChangeListener(updateVoice);
             void native.setVoice(null);
-            void native.flashMessage(false);
+            void native.flashTrayMessage?.(false);
             voiceChannel = undefined;
             speaking = false;
             lastIndicator = undefined;
+            recentMessages.clear();
         };
-        void native.flashMessage(false);
         updateVoice();
     },
 
@@ -103,21 +119,35 @@ export default definePlugin({
             speaking = (speakingFlags & 1) !== 0;
             updateVoice();
         },
-        MESSAGE_CREATE({ message, optimistic }: { message?: { author?: { id: string } }; optimistic?: boolean }) {
-            if (!cleanup || !settings.store.flashOnMessage || optimistic) return;
+        MESSAGE_CREATE({ message, optimistic }: { message?: Message; optimistic?: boolean }) {
+            if (!cleanup || !settings.store.flashOnMessage || optimistic || !message) return;
 
-            const authorId = message?.author?.id;
+            const authorId = message.author?.id;
             const currentUserId = UserStore?.getCurrentUser()?.id;
             if (
                 !authorId ||
                 !currentUserId ||
                 authorId === currentUserId ||
+                !message.id ||
+                recentMessages.has(message.id) ||
+                !ChannelStore?.getChannel(message.channel_id) ||
                 RelationshipStore?.isBlocked(authorId) ||
                 RelationshipStore?.isIgnored(authorId)
             )
                 return;
 
-            void nativeTaskbar()?.flashMessage(true);
+            const age = Date.now() - (SnowflakeUtils?.extractTimestamp(message.id) ?? 0);
+            if (!Number.isFinite(age) || age < -60_000 || age > 30_000) return;
+
+            try {
+                if (!shouldNotify(message, message.channel_id)) return;
+            } catch {
+                return;
+            }
+
+            if (recentMessages.size >= 256) recentMessages.delete(recentMessages.values().next().value!);
+            recentMessages.add(message.id);
+            void nativeTaskbar()?.flashTrayMessage?.(true);
         }
     }
 });

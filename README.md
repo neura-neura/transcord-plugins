@@ -4,7 +4,7 @@ A collection of plugins for Transcord by [neura-neura](https://github.com/neura-
 
 ## Current plugins
 
-- **TaskbarPresence** shows your voice status on the Windows taskbar and repeatedly flashes the taskbar button when you receive a new message while Transcord is in the background.
+- **TaskbarPresence** shows your voice status on the Windows taskbar and blinks the notification-area icon next to the Windows clock when a new message triggers a notification while Transcord is in the background.
 - **Translate** adds automatic incoming translation, local Ollama support, and Transcord's message composer improvements to Vencord's Translate plugin.
 
 ## Install
