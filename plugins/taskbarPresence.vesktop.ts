@@ -5,14 +5,16 @@
 
 import { definePluginSettings } from "@api/Settings";
 import definePlugin, { OptionType } from "@utils/types";
-import type { Message } from "@vencord/discord-types";
-import { findByCodeLazy } from "@webpack";
+import type { MessageJSON } from "@vencord/discord-types";
+import { MessageFlags } from "@vencord/discord-types/enums";
 import {
     ChannelStore,
+    GuildMemberStore,
     MediaEngineStore,
     RelationshipStore,
     SelectedChannelStore,
     SnowflakeUtils,
+    UserGuildSettingsStore,
     UserStore,
     VoiceStateStore
 } from "@webpack/common";
@@ -34,9 +36,28 @@ let voiceChannel: string | undefined;
 let speaking = false;
 let lastIndicator: VoiceIndicator | null | undefined;
 const recentMessages = new Set<string>();
-const shouldNotify = findByCodeLazy<(message: Message, channelId: string) => boolean>(
-    ".SUPPRESS_NOTIFICATIONS))return!1"
-);
+function shouldNotify(message: MessageJSON, userId: string) {
+    if (message.flags & MessageFlags.SUPPRESS_NOTIFICATIONS) return false;
+
+    const channel = ChannelStore?.getChannel(message.channel_id);
+    if (!channel) return false;
+
+    const guildId = channel.guild_id || null;
+    const notifications = UserGuildSettingsStore;
+    if (notifications?.isGuildOrCategoryOrChannelMuted?.(guildId, channel.id)) return false;
+    if (notifications?.allowNoMessages?.(channel)) return false;
+    if (channel.isPrivate() || notifications?.allowAllMessages?.(channel)) return true;
+    if (message.mentions?.some(user => user.id === userId)) return true;
+    if (!guildId) return false;
+
+    if (message.mention_everyone && !notifications?.isSuppressEveryoneEnabled?.(guildId)) return true;
+    const roles = GuildMemberStore?.getMember(guildId, userId)?.roles;
+    return (
+        !notifications?.isSuppressRolesEnabled?.(guildId) &&
+        !!roles &&
+        !!message.mention_roles?.some(role => roles.includes(role))
+    );
+}
 
 function updateVoice() {
     const channel = SelectedChannelStore?.getVoiceChannelId() ?? undefined;
@@ -119,7 +140,7 @@ export default definePlugin({
             speaking = (speakingFlags & 1) !== 0;
             updateVoice();
         },
-        MESSAGE_CREATE({ message, optimistic }: { message?: Message; optimistic?: boolean }) {
+        MESSAGE_CREATE({ message, optimistic }: { message?: MessageJSON; optimistic?: boolean }) {
             if (!cleanup || !settings.store.flashOnMessage || optimistic || !message) return;
 
             const authorId = message.author?.id;
@@ -130,7 +151,6 @@ export default definePlugin({
                 authorId === currentUserId ||
                 !message.id ||
                 recentMessages.has(message.id) ||
-                !ChannelStore?.getChannel(message.channel_id) ||
                 RelationshipStore?.isBlocked(authorId) ||
                 RelationshipStore?.isIgnored(authorId)
             )
@@ -139,11 +159,7 @@ export default definePlugin({
             const age = Date.now() - (SnowflakeUtils?.extractTimestamp(message.id) ?? 0);
             if (!Number.isFinite(age) || age < -60_000 || age > 30_000) return;
 
-            try {
-                if (!shouldNotify(message, message.channel_id)) return;
-            } catch {
-                return;
-            }
+            if (!shouldNotify(message, currentUserId)) return;
 
             if (recentMessages.size >= 256) recentMessages.delete(recentMessages.values().next().value!);
             recentMessages.add(message.id);
