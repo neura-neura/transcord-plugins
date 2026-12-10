@@ -1,20 +1,26 @@
 # Transcord Plugins
 
-Complementos para la compilación de prueba de Transcord.
+This repository contains two optional plugins for Transcord.
 
-- **TaskbarPresence** muestra el estado de voz y hace parpadear el botón de la barra de tareas de Windows al recibir mensajes.
-- **Translate** incluye la traducción entrante, la integración con Ollama local y los cambios del compositor del fork de Transcord.
+- **TaskbarPresence** shows your voice status on the Windows taskbar and repeatedly flashes the taskbar button when you receive a new message while Transcord is in the background.
+- **Translate** adds automatic incoming translation, local Ollama support, and Transcord's message composer improvements to Vencord's Translate plugin.
 
-En Transcord abre **Ajustes de usuario → Vencord → Plugins → Repositorio de plugins**, pega la URL de este repositorio y pulsa **Importar desde GitHub**. Tras el reinicio, puedes activar o configurar cada plugin desde la lista.
+## Install
 
-## Compilación
+1. In Transcord, open **User Settings → Vencord → Plugins**.
+2. Under **Repositorio de plugins**, paste `https://github.com/neura-neura/transcord-plugins` and click **Importar desde GitHub**.
+3. Confirm the import. After Transcord restarts, enable and configure the plugins in the Plugins tab.
 
-Los paquetes de este repositorio se compilan con Vencord `d2ca11f59747f1c4fb7c10a3fee62c2ef40186f2` y las adaptaciones de Transcord. El TS de TaskbarPresence está en `plugins/` y los cambios de Translate sobre esa revisión están en `patches/translate.patch`.
+Select **Buscar cambios** to check for a newer version or **Restaurar plugins integrados** to return to the bundled plugin list.
 
-Desde una copia local de este repositorio con Node.js 22 o posterior, ejecuta lo siguiente después de editar los plugins.
+## Build
+
+The bundle uses Vencord revision `d2ca11f59747f1c4fb7c10a3fee62c2ef40186f2` with Transcord's patches. TaskbarPresence lives in `plugins/`. The Translate changes are in `patches/translate.patch`.
+
+On Windows, run this from a local checkout using Node.js 22 or later.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/build-transcord-vencord.ps1 -PluginRepository .
 ```
 
-Incluye `transcord-plugins.json` y los archivos generados bajo `bundle/` en el mismo commit que los cambios de código. En la pestaña Plugins, **Buscar cambios** importa el commit más reciente de la rama predeterminada cuando lo confirmas.
+Commit `transcord-plugins.json` and the generated files in `bundle/` alongside your source changes. Transcord imports the latest commit on the default branch when you confirm.
